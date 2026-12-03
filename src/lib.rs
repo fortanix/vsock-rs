@@ -66,7 +66,7 @@ pub enum Error {
     WrongAddressType,
     ZeroDurationTimeout,
     ReservedPort,
-    WriteZero,
+    WriteAllEof,
     UnexpectedEof,
 }
 
@@ -78,7 +78,7 @@ impl Display for Error {
             Error::WrongAddressType    => write!(f, "wrong address type provided"),
             Error::ZeroDurationTimeout => write!(f, "cannot set a zero duration timeout"),
             Error::ReservedPort        => write!(f, "reserved port"),
-            Error::WriteZero           => write!(f, "zero bytes written"),
+            Error::WriteAllEof         => write!(f, "failed to write whole buffer"),
             Error::UnexpectedEof       => write!(f, "unexpected EOF"),
         }
     }
@@ -96,7 +96,7 @@ impl From<Error> for io::Error {
             Error::SystemError(errno)  => io::Error::from_raw_os_error(errno),
             Error::WrongAddressType    => io::Error::new(ErrorKind::InvalidInput, err),
             Error::ZeroDurationTimeout => io::Error::new(ErrorKind::InvalidInput, err),
-            Error::WriteZero           => io::Error::new(ErrorKind::WriteZero, err),
+            Error::WriteAllEof         => io::Error::new(ErrorKind::WriteZero, err),
             Error::UnexpectedEof       => io::Error::new(ErrorKind::UnexpectedEof, err),
         }
     }
@@ -805,7 +805,7 @@ impl<P: Platform> VsockStream<P> {
 
         while !buf.is_empty() {
             match self.write(buf) {
-                Ok(0) => return Err(Error::WriteZero),
+                Ok(0) => return Err(Error::WriteAllEof),
                 Ok(n) => buf = &buf[n..],
                 // retry on EINTR
                 Err(Error::SystemError(e)) if e == libc::EINTR => continue,
@@ -818,20 +818,21 @@ impl<P: Platform> VsockStream<P> {
 
     // keeping `read_all` for backwards compatibility.
     pub fn read_all(&self, buf: &mut [u8]) -> Result<usize, Error> {
-        self.read_exact(buf).and(Ok(buf.len()))
+        self.read_exact(buf)?;
+        Ok(buf.len())
     }
 
     pub fn read_exact(&self, mut buf: &mut [u8]) -> Result<(), Error> {
         while !buf.is_empty() {
             match self.read(buf) {
-                Ok(0) => return Err(Error::UnexpectedEof),
-                Ok(n) => buf = &mut core::mem::take(&mut buf)[n..],
+                Ok(0) => break,
+                Ok(n) => buf = &mut buf[n..],
                 // retry on EINTR
                 Err(Error::SystemError(e)) if e == libc::EINTR => continue,
                 Err(e) => return Err(e),
             }
         }
-        Ok(())
+        if !buf.is_empty() { Err(Error::UnexpectedEof) } else { Ok(()) }
     }
 
     pub fn flush() -> Result<(), Error> {
