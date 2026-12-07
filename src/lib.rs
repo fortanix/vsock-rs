@@ -740,7 +740,7 @@ impl<P: Platform> VsockStream<P> {
     }
 
     // https://github.com/rust-lang/libc/issues/1848
-    #[cfg_attr(target_env = "musl", allow(deprecated))]
+    #[cfg_attr(any(target_env = "musl", target_env = "fortanixvme"), allow(deprecated))]
     fn timeval_from_duration(dur: Option<Duration>) -> Result<timeval, Error> {
         match dur {
             Some(dur) => {

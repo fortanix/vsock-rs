@@ -1,2 +1,5 @@
 [build]
 target = "x86_64-unknown-linux-musl"
+
+[target.x86_64-unknown-linux-fortanixvme]
+runner = ["ftxvme-runner-cargo", "--simulate", "aws-nitro"]  

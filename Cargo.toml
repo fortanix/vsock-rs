@@ -12,8 +12,8 @@ exclude = ["test_fixture"]
 [dependencies]
 compiler_builtins = { version = '0.1.2', optional = true }
 core = { version = '1.0.0', optional = true, package = 'rustc-std-workspace-core' }
-libc = "0.2.147"
-nix = { version = "0.22.1", optional = true }
+libc = { git = "https://github.com/fortanix/libc.git", branch = "fortanixvme-2023-05-07-alpha" }
+nix = { git = "https://github.com/fortanix/nix.git", branch = "fortanixvme_r0.22.4", optional = true }
 getrandom = { version = "0.2.10", optional = true, default-features = false }
 
 [dev-dependencies]
@@ -30,3 +30,9 @@ std = ["libc/std", "nix"]
 # Feature only used to include/exclude tests that rely on a test VM (see ./README.md)
 test_vm = []
 
+[patch.crates-io]
+libc = { git = "https://github.com/fortanix/libc.git", branch = "fortanixvme-2023-05-07-alpha" }
+nix = { git = "https://github.com/fortanix/nix.git", branch = "fortanixvme_r0.22.4" }
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_env, values("fortanixvme"))'] }
